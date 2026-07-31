@@ -1,0 +1,8 @@
+{
+  "name": "Remix 학생부 학종 심층 상담 리포트 분석기",
+  "description": "학생부 PDF 파일을 정밀 분석하여 \u0027학종 심층 상담 리포트\u0027를 생성해 주는 반응형 웹 앱입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
