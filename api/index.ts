@@ -181,9 +181,9 @@ ${extractedText}
 ${customPrompt || "없음"}
 `;
 
-    // 2. 가장 저렴하면서도 최신 표준을 지원하는 gemini-2.5-flash-lite 모델 호출
+    // 2. 가장 저렴하면서도 최신 표준을 지원하는 gemini-2.5-flash모델 호출
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-lite",
+      model: "gemini-2.5-flash",
       contents: [{ text: promptText }],
     });
 
