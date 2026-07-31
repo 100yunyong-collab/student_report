@@ -183,7 +183,7 @@ ${customPrompt || "없음"}
 
     // 2. 가장 저렴하면서도 최신 표준을 지원하는 gemini-2.5-flash모델 호출
     const response = await ai.models.generateContent({
-      model: "deep-research-preview-04-2026",
+      model: "gemini-1.5-flash",
       contents: [{ text: promptText }],
     });
 
