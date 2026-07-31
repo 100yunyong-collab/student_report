@@ -1,6 +1,7 @@
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import pdfParse from "pdf-parse";
 
 dotenv.config();
 
@@ -10,12 +11,12 @@ const app = express();
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-// Healthy check route
+// Health check route
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// PDF Analysis endpoint using Gemini 2.0 Flash
+// PDF Analysis endpoint
 app.post("/api/analyze-pdf", async (req, res) => {
   const { pdfBase64, customPrompt } = req.body;
 
@@ -31,6 +32,17 @@ app.post("/api/analyze-pdf", async (req, res) => {
   }
 
   try {
+    // 1. Base64로 들어온 PDF를 Buffer로 변환 후 텍스트 추출 (입력 토큰/비용 대폭 절감)
+    const pdfBuffer = Buffer.from(pdfBase64, "base64");
+    const pdfData = await pdfParse(pdfBuffer);
+    const extractedText = pdfData.text;
+
+    if (!extractedText || extractedText.trim().length === 0) {
+      return res.status(400).json({
+        error: "PDF에서 텍스트를 추출할 수 없습니다. 이미지 스캔본이 아닌 일반 PDF 파일인지 확인해 주세요.",
+      });
+    }
+
     const ai = new GoogleGenAI({
       apiKey: apiKey,
       httpOptions: {
@@ -40,15 +52,11 @@ app.post("/api/analyze-pdf", async (req, res) => {
       },
     });
 
-    const pdfPart = {
-      inlineData: {
-        data: pdfBase64,
-        mimeType: "application/pdf",
-      },
-    };
-
     const promptText = `
-너는 대한민국 최고의 고등학교 진로진학상담교사이자 대학 입학사정관이다. 업로드된 학생부 파일의 내용을 바탕으로, 학생부 종합전형(학종) 심층 상담을 위한 '학종 심층 상담 리포트'를 작성하라.
+너는 대한민국 최고의 고등학교 진로진학상담교사이자 대학 입학사정관이다. 아래 제공된 학생부 텍스트 내용을 바탕으로, 학생부 종합전형(학종) 심층 상담을 위한 '학종 심층 상담 리포트'를 작성하라.
+
+[학생부 텍스트 원본]
+${extractedText}
 
 [핵심 작성 원칙]
 1. [텍스트 원본 100% 보존]: 창의적 체험활동(자율, 동아리, 진로), 교과 세특, 행동특성 및 종합의견 항목은 절대 내용을 요약하거나 임의로 문장을 생략하지 말고, "선생님이 작성해주신 원문 그대로" 전체를 출력해야 한다.
@@ -172,9 +180,10 @@ app.post("/api/analyze-pdf", async (req, res) => {
 ${customPrompt || "없음"}
 `;
 
+    // 2. 가장 저렴하면서도 최신 표준을 지원하는 gemini-2.5-flash-lite 모델 호출
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [pdfPart, { text: promptText }],
+      model: "gemini-2.5-flash-lite",
+      contents: [{ text: promptText }],
     });
 
     const markdownResult = response.text;
