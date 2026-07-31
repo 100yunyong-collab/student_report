@@ -156,8 +156,15 @@ export default function App() {
       // 2. 504 에러 등 서버 오류 시 텍스트 응답 안전 처리
       if (!response.ok) {
         const errorText = await response.text();
+        let parsedMessage = errorText;
+        try {
+          const parsedJson = JSON.parse(errorText);
+          parsedMessage = parsedJson.error || parsedJson.message || errorText;
+        } catch {
+          // Keep raw errorText if not JSON
+        }
         throw new Error(
-          `서버 응답 오류 (${response.status}): ${errorText || "시간이 초과되었거나 서버에 문제가 발생했습니다."}`
+          `서버 응답 오류 (${response.status}): ${parsedMessage || "시간이 초과되었거나 서버에 문제가 발생했습니다."}`
         );
       }
 
