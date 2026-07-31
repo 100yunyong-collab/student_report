@@ -1,13 +1,10 @@
 import express from "express";
-import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
 
 // Set up JSON body parser with a large limit (50MB) to handle base64 encoded PDF uploads
 app.use(express.json({ limit: "50mb" }));
@@ -18,7 +15,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// PDF Analysis endpoint using Gemini 2.5/3.5
+// PDF Analysis endpoint using Gemini 2.0 Flash
 app.post("/api/analyze-pdf", async (req, res) => {
   const { pdfBase64, customPrompt } = req.body;
 
@@ -29,7 +26,7 @@ app.post("/api/analyze-pdf", async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({
-      error: "GEMINI_API_KEY 환경 변수가 설정되지 않았습니다. AI Studio 설정에서 API 키를 입력해 주세요.",
+      error: "GEMINI_API_KEY 환경 변수가 설정되지 않았습니다. Vercel Environment Variables 설정을 확인해 주세요.",
     });
   }
 
@@ -175,7 +172,6 @@ app.post("/api/analyze-pdf", async (req, res) => {
 ${customPrompt || "없음"}
 `;
 
-    // We use "gemini-2.0-flash" as requested by user
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash",
       contents: [pdfPart, { text: promptText }],
@@ -191,25 +187,13 @@ ${customPrompt || "없음"}
   }
 });
 
-// Serve assets and static index.html in production, setup Vite in development
-async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
-    app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
-    });
-  }
+// Vercel Serverless Function을 위한 Express app export
+export default app;
 
-  app.listen(PORT, "0.0.0.0", () => {
+// 로컬 개발 환경(npm run dev)에서 실행될 경우에만 포트 바인딩
+if (process.env.NODE_ENV !== "production") {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }
-
-startServer();
