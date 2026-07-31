@@ -1,5 +1,5 @@
 import express from "express";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import dotenv from "dotenv";
 // @ts-ignore
 import pdfParse from "pdf-parse-fork";
@@ -44,14 +44,9 @@ app.post("/api/analyze-pdf", async (req, res) => {
       });
     }
 
-    const ai = new GoogleGenAI({
-      apiKey: apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
+    // 2. 검증된 GoogleGenerativeAI 인스턴스 생성
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
     const promptText = `
 너는 대한민국 최고의 고등학교 진로진학상담교사이자 대학 입학사정관이다. 아래 제공된 학생부 텍스트 내용을 바탕으로, 학생부 종합전형(학종) 심층 상담을 위한 '학종 심층 상담 리포트'를 작성하라.
@@ -181,14 +176,11 @@ ${extractedText}
 ${customPrompt || "없음"}
 `;
 
-    // 2. 가장 저렴하면서도 최신 표준을 지원하는 gemini-2.5-flash모델 호출
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: [{ text: promptText }],
-    });
+    // 3. 리포트 생성 및 답변 추출
+    const result = await model.generateContent(promptText);
+    const responseText = result.response.text();
 
-    const markdownResult = response.text;
-    res.json({ report: markdownResult });
+    res.json({ report: responseText });
   } catch (error: any) {
     console.error("AI 분석 중 에러 발생:", error);
     res.status(500).json({
