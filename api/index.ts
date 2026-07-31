@@ -46,7 +46,7 @@ app.post("/api/analyze-pdf", async (req, res) => {
 
     // 2. 검증된 GoogleGenerativeAI 인스턴스 생성
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const promptText = `
 너는 대한민국 최고의 고등학교 진로진학상담교사이자 대학 입학사정관이다. 아래 제공된 학생부 텍스트 내용을 바탕으로, 학생부 종합전형(학종) 심층 상담을 위한 '학종 심층 상담 리포트'를 작성하라.
